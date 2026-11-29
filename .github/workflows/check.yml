@@ -1,0 +1,34 @@
+name: Check publisher
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: node --test scripts/stage-public.test.mjs
+      - uses: actions/checkout@v7
+        with:
+          repository: TinusHeystek/obsidian-vault-public
+          path: .source-vault
+          persist-credentials: false
+      - run: node scripts/stage-public.mjs .source-vault staged-content
+      - run: npx quartz plugin install
+      - run: npx quartz build -d staged-content
+      - name: Require rendered homepage
+        run: test -f public/index.html
