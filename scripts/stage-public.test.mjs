@@ -94,6 +94,13 @@ test("accepts standard YAML delimiters and ignores empty or absent publication m
   assert.deepEqual(f.stage(), { notes: 1, attachments: 0 })
 })
 
+test("accepts escaped wikilink aliases inside Markdown source tables", (t) => {
+  const f = fixture(t)
+  f.write("index.md", published("| Concept |\n| --- |\n| [[Concepts/Topic\\|Topic]] |"))
+  f.write("Concepts/Topic.md", published("A linked concept."))
+  assert.deepEqual(f.stage(), { notes: 2, attachments: 0 })
+})
+
 test("invalid, duplicate, or unclosed frontmatter fails without staging", async (t) => {
   for (const content of [
     "---\npublish: [\nvisibility: public\n---\n",
