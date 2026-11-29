@@ -1,0 +1,83 @@
+name: Publish public knowledge graph
+
+on:
+  workflow_dispatch:
+    inputs:
+      vault_sha:
+        description: "Exact public-vault commit (40 hex characters); empty uses main"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate source revision
+        env:
+          VAULT_SHA: ${{ inputs.vault_sha }}
+        shell: bash
+        run: |
+          if [[ -n "$VAULT_SHA" && ! "$VAULT_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "::error::vault_sha must be an exact 40-character commit SHA"
+            exit 1
+          fi
+      - name: Check out renderer
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out read-only public source
+        uses: actions/checkout@v7
+        with:
+          repository: TinusHeystek/obsidian-vault-public
+          ref: ${{ inputs.vault_sha || 'main' }}
+          path: .source-vault
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Record and verify source revision
+        env:
+          VAULT_SHA: ${{ inputs.vault_sha }}
+        shell: bash
+        run: |
+          actual="$(git -C .source-vault rev-parse HEAD)"
+          if [[ -n "$VAULT_SHA" && "${actual,,}" != "${VAULT_SHA,,}" ]]; then
+            echo "::error::Checked out source does not match requested SHA"
+            exit 1
+          fi
+          echo "Public vault SHA: \`$actual\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node --test scripts/stage-public.test.mjs
+      - name: Stage explicitly published content and referenced safe assets
+        run: node scripts/stage-public.mjs .source-vault staged-content
+      - run: npx quartz plugin install
+      - run: npx quartz build -d staged-content
+      - name: Require rendered homepage before publishing
+        run: test -f public/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

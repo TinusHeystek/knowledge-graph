@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=./quartz/plugins/quartz-plugins.schema.json
+extends: default
+configuration:
+  pageTitle: Knowledge Graph
+  baseUrl: TinusHeystek.github.io/knowledge-graph
+  analytics: null
+  publishAssets: referenced
+  ignorePatterns:
+    - "**/Templates/**"
+    - "**/.*/**"
+    - "**/private/**"
+    - "**/scripts/**"
+    - "**/*.txt"
+    - "**/*.vtt"
+    - "**/*.srt"
+plugins:
+  - source: "@quartz-community/created-modified-date"
+    options:
+      # Staged copies have no source Git history.
+      priority:
+        - frontmatter
+        - filesystem
+  - source: "@quartz-community/explicit-publish"
+    enabled: true
+  - source: "@quartz-community/encrypted-pages"
+    enabled: false
+  - source: "@quartz-community/canvas-page"
+    enabled: false
+  - source: "@quartz-community/bases-page"
+    enabled: false
+  - source: "@quartz-community/og-image"
+    enabled: false
+  - source: "@quartz-community/footer"
+    options:
+      links:
+        GitHub: https://github.com/TinusHeystek/knowledge-graph
+        Discord Community: null
