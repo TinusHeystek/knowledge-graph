@@ -90,7 +90,7 @@ function references(body) {
       links.push({ url: node.url, wiki: false })
   })
   for (const match of body.matchAll(/!?\[\[([^\]\n]+)\]\]/g)) {
-    links.push({ url: match[1].split("|")[0], wiki: true })
+    links.push({ url: match[1].replaceAll("\\|", "|").split("|")[0], wiki: true })
   }
   return links
 }
